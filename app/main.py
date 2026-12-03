@@ -492,21 +492,21 @@ boot
 :win11_office
 echo Preparando despliegue Win11 26H2 + Office 2024 LTSC (Audit Mode)...
 kernel ${{base_url}}/static/boot/wimboot
-initrd ${{base_url}}/ipxe/winpeshl.ini                        winpeshl.ini
-initrd ${{base_url}}/ipxe/deploy.cmd?profile=win11_office     deploy.cmd
-initrd ${{base_url}}/static/boot/winpe/boot/bcd               BCD
-initrd ${{base_url}}/static/boot/winpe/boot/boot.sdi          boot.sdi
-initrd ${{base_url}}/static/boot/winpe/sources/boot.wim       boot.wim
+initrd -n winpeshl.ini ${{base_url}}/ipxe/winpeshl.ini                       winpeshl.ini
+initrd -n deploy.cmd   ${{base_url}}/ipxe/deploy.cmd?profile=win11_office    deploy.cmd
+initrd -n BCD          ${{base_url}}/static/boot/winpe/boot/bcd              BCD
+initrd -n boot.sdi     ${{base_url}}/static/boot/winpe/boot/boot.sdi         boot.sdi
+initrd -n boot.wim     ${{base_url}}/static/boot/winpe/sources/boot.wim      boot.wim
 boot
 
 :win11_no_office
 echo Preparando despliegue Win11 26H2 SIN Office (Audit Mode)...
 kernel ${{base_url}}/static/boot/wimboot
-initrd ${{base_url}}/ipxe/winpeshl.ini                        winpeshl.ini
-initrd ${{base_url}}/ipxe/deploy.cmd?profile=win11_no_office  deploy.cmd
-initrd ${{base_url}}/static/boot/winpe/boot/bcd               BCD
-initrd ${{base_url}}/static/boot/winpe/boot/boot.sdi          boot.sdi
-initrd ${{base_url}}/static/boot/winpe/sources/boot.wim       boot.wim
+initrd -n winpeshl.ini ${{base_url}}/ipxe/winpeshl.ini                       winpeshl.ini
+initrd -n deploy.cmd   ${{base_url}}/ipxe/deploy.cmd?profile=win11_no_office deploy.cmd
+initrd -n BCD          ${{base_url}}/static/boot/winpe/boot/bcd              BCD
+initrd -n boot.sdi     ${{base_url}}/static/boot/winpe/boot/boot.sdi         boot.sdi
+initrd -n boot.wim     ${{base_url}}/static/boot/winpe/sources/boot.wim      boot.wim
 boot
 
 :localboot
