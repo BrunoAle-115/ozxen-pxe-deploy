@@ -36,10 +36,12 @@ curl -fsS -X POST "${SERVER}/api/burnin/start" \
     -H "Content-Type: application/json" \
     -d "{\"mac\":\"${MAC}\",\"serial\":\"${SERIAL}\",\"model\":\"${MODEL}\",\"ram_gb\":${RAM_GB}}" || true
 
-# 1. Prueba SMART de discos
+# 1. Prueba SMART de discos internos (excluye pendrives USB si hubiera alguno conectado)
 SMART_STATUS="PASS"
 SMART_DETAIL="NVMe/SATA saludables"
-for disk in /dev/nvme0n1 /dev/sda /dev/sdb; do
+DISKS=$(lsblk -dnpo NAME,TYPE,TRAN 2>/dev/null | awk '$2=="disk" && $3!="usb" {print $1}')
+[ -z "$DISKS" ] && DISKS="/dev/nvme0n1 /dev/sda /dev/sdb"
+for disk in $DISKS; do
     if [ -b "$disk" ]; then
         echo "--- SMART $disk ---" >> "$LOG_FILE"
         if ! smartctl -H "$disk" >> "$LOG_FILE" 2>&1; then

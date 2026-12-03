@@ -16,6 +16,11 @@ New-Item -ItemType Directory -Path "C:\Deploy" -Force | Out-Null
 Start-Transcript -Path $logFile -Force
 
 function Get-PrimaryMac {
+    # Priorizar Ethernet cableado (misma MAC usada en PXE) antes que Wi-Fi
+    $eth = Get-NetAdapter | Where-Object {
+        $_.Status -eq 'Up' -and $_.HardwareInterface -eq $true -and $_.PhysicalMediaType -eq '802.3' -and $_.InterfaceDescription -notlike '*Wi-Fi*' -and $_.InterfaceDescription -notlike '*Wireless*'
+    } | Select-Object -First 1
+    if ($eth) { return $eth.MacAddress.Replace("-", ":").ToLower() }
     $nic = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' -and $_.HardwareInterface -eq $true } | Select-Object -First 1
     if ($nic) { return $nic.MacAddress.Replace("-", ":").ToLower() }
     return "00:00:00:00:00:00"
@@ -25,7 +30,12 @@ function Wait-Internet {
     for ($i = 0; $i -lt 30; $i++) {
         try {
             $resp = Invoke-RestMethod -Uri "$ServerUrl/api/health" -TimeoutSec 3
-            if ($resp.status -eq "ok") { return $true }
+            if ($resp.status -eq "ok") {
+                # Verificar tambien salida DNS a servidores de activacion Microsoft
+                if (Resolve-DnsName -Name "activation.sls.microsoft.com" -ErrorAction SilentlyContinue) {
+                    return $true
+                }
+            }
         } catch {}
         Start-Sleep -Seconds 3
     }
@@ -133,7 +143,16 @@ try {
         Write-Host "Equipo 100% licenciado. Ejecutando Sysprep /oobe /shutdown /quiet en 10 segundos..."
         Start-Sleep -Seconds 10
         Stop-Transcript
-        & "$env:SystemRoot\System32\Sysprep\sysprep.exe" /oobe /shutdown /quiet
+        $sp = Start-Process -FilePath "$env:SystemRoot\System32\Sysprep\sysprep.exe" -ArgumentList "/oobe /shutdown /quiet" -Wait -PassThru
+        if ($sp.ExitCode -ne 0) {
+            $errBody = @{
+                mac = $mac; serial = $serial; windows_licensed = $false
+                license_status_text = "Sysprep Error $($sp.ExitCode)"
+                notes = "Sysprep fallo con codigo $($sp.ExitCode). Revisar C:\Windows\System32\Sysprep\Panther\setuperr.log"
+            } | ConvertTo-Json
+            Invoke-RestMethod -Uri "$ServerUrl/api/audit/report" -Method Post -ContentType "application/json" -Body $errBody | Out-Null
+            throw "Sysprep fallo con codigo $($sp.ExitCode)"
+        }
     } else {
         Write-Host "Listo en Audit Mode (auto_sysprep=$($reportResp.auto_sysprep), licensed=$winLicensed)."
         Stop-Transcript
