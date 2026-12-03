@@ -92,6 +92,15 @@ systemctl daemon-reload
 systemctl enable pxe-deploy-panel
 systemctl restart pxe-deploy-panel
 
+# 4. Abrir puertos en UFW si el firewall de Ubuntu esta activo
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
+    ufw allow 67/udp
+    ufw allow 69/udp
+    ufw allow 4011/udp
+    ufw allow 8080/tcp
+    ufw allow 445/tcp
+fi
+
 echo ""
 echo "=== LISTO ==="
 echo "Panel Web: http://${SERVER_IP}:8080"
