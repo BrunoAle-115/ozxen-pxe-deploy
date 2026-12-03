@@ -35,12 +35,17 @@ fi
 
 echo "Encontrado instalador en $USB_DEV. Copiando a $IMG_DIR (puede tomar varios minutos)..."
 mkdir -p "$IMG_DIR" "$WINPE_DIR/boot" "$WINPE_DIR/sources"
-rsync -ah --info=progress2 "$MNT_DIR/" "$IMG_DIR/"
+rsync -ah --info=progress2 --exclude="System Volume Information" --exclude="\$RECYCLE.BIN" "$MNT_DIR/" "$IMG_DIR/"
 
-# Copiar archivos WinPE para wimboot
-cp -f "$IMG_DIR/boot/bcd" "$WINPE_DIR/boot/bcd"
-cp -f "$IMG_DIR/boot/boot.sdi" "$WINPE_DIR/boot/boot.sdi"
-cp -f "$IMG_DIR/sources/boot.wim" "$WINPE_DIR/sources/boot.wim"
+# Copiar archivos WinPE para wimboot (busqueda case-insensitive porque Linux distingue mayusculas en NTFS)
+BCD_SRC=$(find "$IMG_DIR" -maxdepth 3 -iname "bcd" | grep -i "/boot/" | head -n1)
+SDI_SRC=$(find "$IMG_DIR" -maxdepth 3 -iname "boot.sdi" | head -n1)
+WIM_SRC=$(find "$IMG_DIR" -maxdepth 3 -iname "boot.wim" | head -n1)
+[ -z "$BCD_SRC" ] || [ -z "$SDI_SRC" ] || [ -z "$WIM_SRC" ] && { echo "ERROR: Faltan bcd/boot.sdi/boot.wim en $IMG_DIR"; exit 1; }
+
+cp -f "$BCD_SRC" "$WINPE_DIR/boot/bcd"
+cp -f "$SDI_SRC" "$WINPE_DIR/boot/boot.sdi"
+cp -f "$WIM_SRC" "$WINPE_DIR/sources/boot.wim"
 
 # Inyectar autounattend-audit.xml y scripts de Audit Mode + Licencia + BIOS
 SERVER_IP=$(ip route get 1.1.1.1 | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1)}' | head -n1)
@@ -50,10 +55,16 @@ cp -f "$APP_DIR/agents/windows/bios-post-config.ps1" "$IMG_DIR/sources/\$OEM\$/\
 sed "s|http://192.168.1.50:8080|http://${SERVER_IP}:8080|g" \
     "$APP_DIR/agents/windows/autounattend-audit.xml" > "$IMG_DIR/autounattend.xml"
 
+chmod -R a+rX "$IMG_DIR"
 umount "$MNT_DIR" || true
 
-# Configurar Samba (solo lectura) para que WinPE monte \\SERVER_IP\images
+# Configurar Samba autenticado (Windows 11 24H2/26H2 bloquea SMB Guest por defecto)
 apt-get install -y samba
+if ! id ozxen >/dev/null 2>&1; then
+    useradd -M -s /usr/sbin/nologin ozxen
+fi
+printf "ozxenpxe\nozxenpxe\n" | smbpasswd -s -a ozxen
+
 if ! grep -q "\[images\]" /etc/samba/smb.conf; then
 cat >> /etc/samba/smb.conf <<EOF
 
@@ -61,10 +72,11 @@ cat >> /etc/samba/smb.conf <<EOF
    path = /srv/pxe/images
    browseable = yes
    read only = yes
-   guest ok = yes
+   guest ok = no
+   valid users = ozxen
 EOF
-systemctl restart smbd
 fi
+systemctl restart smbd
 
 echo ""
 echo "=== LISTO: Perfil '${PROFILE}' importado ==="

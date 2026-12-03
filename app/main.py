@@ -533,7 +533,7 @@ def ipxe_deploy_cmd(request: Request, profile: str = Query(default="win11_office
         "wpeinit\r\n"
         f"echo Conectando a \\\\{host_ip}\\images ({profile})...\r\n"
         "ping -n 3 127.0.0.1 >nul\r\n"
-        f"net use Z: \\\\{host_ip}\\images /user:guest \"\" /persistent:no\r\n"
+        f"net use Z: \\\\{host_ip}\\images /user:ozxen ozxenpxe /persistent:no\r\n"
         f"Z:\\{profile}\\setup.exe /unattend:Z:\\{profile}\\autounattend.xml\r\n"
     )
 
