@@ -522,7 +522,7 @@ initrd -n boot.wim     ${{base_url}}/static/boot/winpe/sources/boot.wim      boo
 boot
 
 :localboot
-sanboot --no-describe --drive 0x80 || exit 0
+iseq ${{platform}} efi && exit 0 || sanboot --no-describe --drive 0x80 || exit 0
 
 :shell
 shell
@@ -543,10 +543,21 @@ def ipxe_deploy_cmd(request: Request, profile: str = Query(default="win11_office
     return (
         "@echo off\r\n"
         "wpeinit\r\n"
-        f"echo Conectando a \\\\{host_ip}\\images ({profile})...\r\n"
-        "ping -n 3 127.0.0.1 >nul\r\n"
-        f"net use Z: \\\\{host_ip}\\images /user:ozxen ozxenpxe /persistent:no\r\n"
+        "set RETRIES=0\r\n"
+        ":retry_smb\r\n"
+        "set /a RETRIES+=1\r\n"
+        f"echo Conectando a \\\\{host_ip}\\images ({profile}) intento %RETRIES%/10...\r\n"
+        f"net use Z: \\\\{host_ip}\\images /user:ozxen ozxenpxe /persistent:no >nul 2>&1\r\n"
+        f"if exist Z:\\{profile}\\setup.exe goto run_setup\r\n"
+        "if %RETRIES% GEQ 10 goto smb_fail\r\n"
+        "ping -n 4 127.0.0.1 >nul\r\n"
+        "goto retry_smb\r\n"
+        ":run_setup\r\n"
         f"Z:\\{profile}\\setup.exe /unattend:Z:\\{profile}\\autounattend.xml\r\n"
+        "exit /b 0\r\n"
+        ":smb_fail\r\n"
+        f"echo ERROR: No se pudo conectar a \\\\{host_ip}\\images despues de 10 intentos.\r\n"
+        "pause\r\n"
     )
 
 

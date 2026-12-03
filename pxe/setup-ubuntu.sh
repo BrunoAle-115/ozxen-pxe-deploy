@@ -42,12 +42,20 @@ cat >/srv/pxe/tftp/autoexec.ipxe <<IPXE
 dhcp
 chain http://\${SERVER_IP}:8080/ipxe/boot.ipxe?mac=\\\${net0/mac}
 IPXE
+# Actualizar tambien IP del servidor en autounattend.xml si cambio de red
+for xml in /srv/pxe/images/*/autounattend.xml; do
+    [ -f "\$xml" ] && sed -i -E "s|http://[0-9.]+:8080|http://\${SERVER_IP}:8080|g" "\$xml" || true
+done
 EOF
 chmod +x /usr/local/bin/ozxen-pxe-autocfg.sh
 /usr/local/bin/ozxen-pxe-autocfg.sh
 
 mkdir -p /etc/systemd/system/dnsmasq.service.d
 cat >/etc/systemd/system/dnsmasq.service.d/ozxen-autocfg.conf <<EOF
+[Unit]
+Wants=network-online.target
+After=network-online.target
+
 [Service]
 ExecStartPre=/usr/local/bin/ozxen-pxe-autocfg.sh
 EOF
@@ -74,7 +82,8 @@ python3 -m venv "$APP_DIR/.venv"
 cat >/etc/systemd/system/pxe-deploy-panel.service <<EOF
 [Unit]
 Description=PXE Deploy & Burn-in Panel Web
-After=network.target
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=simple

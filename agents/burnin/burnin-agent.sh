@@ -32,7 +32,7 @@ LOG_FILE="/tmp/burnin.log"
 echo "=== BURN-IN & MEMTEST AGENT ===" > "$LOG_FILE"
 echo "Server: $SERVER | MAC: $MAC | Serial: $SERIAL | RAM: ${RAM_GB}GB (${TEST_MB}MB test) | Duracion: ${HOURS}h" >> "$LOG_FILE"
 
-curl -fsS -X POST "${SERVER}/api/burnin/start" \
+curl --connect-timeout 5 --max-time 10 -fsS -X POST "${SERVER}/api/burnin/start" \
     -H "Content-Type: application/json" \
     -d "{\"mac\":\"${MAC}\",\"serial\":\"${SERIAL}\",\"model\":\"${MODEL}\",\"ram_gb\":${RAM_GB}}" || true
 
@@ -72,7 +72,7 @@ START_TS=$(date +%s)
 TICK=0
 while kill -0 "$STRESS_PID" 2>/dev/null; do
     # Consultar si el operador presiono "Localizar LED" en el Panel Web
-    CMD_JSON=$(curl -fsS "${SERVER}/api/devices/${MAC}/commands" 2>/dev/null || echo "")
+    CMD_JSON=$(curl --connect-timeout 3 --max-time 5 -fsS "${SERVER}/api/devices/${MAC}/commands" 2>/dev/null || echo "")
     if echo "$CMD_JSON" | grep -q '"locate":true'; then
         if command -v ethtool >/dev/null 2>&1; then
             ethtool -p "$NET_IFACE" 30 >/dev/null 2>&1 &
@@ -92,7 +92,7 @@ while kill -0 "$STRESS_PID" 2>/dev/null; do
         fi
         KVM_ESC=$(printf "%s" "$KVM_RAW" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}')
         TAIL_LOG=$(tail -n 20 "$LOG_FILE" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ')
-        curl -fsS -X POST "${SERVER}/api/burnin/heartbeat" \
+        curl --connect-timeout 5 --max-time 10 -fsS -X POST "${SERVER}/api/burnin/heartbeat" \
             -H "Content-Type: application/json" \
             -d "{\"mac\":\"${MAC}\",\"progress_pct\":${PCT},\"log_tail\":\"${TAIL_LOG}\",\"kvm_screen\":\"${KVM_ESC}\"}" >/dev/null 2>&1 || true
     fi
@@ -114,7 +114,7 @@ fi
 TESTS_JSON="[{\"name\":\"MemTest (Patrones RAM)\",\"detail\":\"${MEMTEST_DETAIL}\",\"status\":\"${MEMTEST_STATUS}\"},{\"name\":\"Burn-in RAM ${HOURS}h\",\"detail\":\"${STRESS_DETAIL}\",\"status\":\"${STRESS_STATUS}\"},{\"name\":\"SMART Disco\",\"detail\":\"${SMART_DETAIL}\",\"status\":\"${SMART_STATUS}\"}]"
 FULL_LOG=$(tail -c 6000 "$LOG_FILE" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ')
 
-curl -fsS -X POST "${SERVER}/api/burnin/finish" \
+curl --connect-timeout 5 --max-time 15 -fsS -X POST "${SERVER}/api/burnin/finish" \
     -H "Content-Type: application/json" \
     -d "{\"mac\":\"${MAC}\",\"passed\":${PASSED},\"log\":\"${FULL_LOG}\",\"tests_report\":${TESTS_JSON}}" || true
 
