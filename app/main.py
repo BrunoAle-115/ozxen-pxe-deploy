@@ -47,6 +47,7 @@ class BurninHeartbeatReq(BaseModel):
     mac: str
     progress_pct: int = 0
     log_tail: str = ""
+    kvm_screen: str = ""
 
 
 class BurninFinishReq(BaseModel):
@@ -279,12 +280,14 @@ def burnin_start(body: BurninStartReq):
 @app.post("/api/burnin/heartbeat")
 def burnin_heartbeat(body: BurninHeartbeatReq):
     norm_mac = normalize_mac(body.mac)
-    dev = upsert_device(
-        norm_mac,
-        phase="burnin_running",
-        burnin_progress_pct=max(0, min(100, body.progress_pct)),
-        burnin_log=body.log_tail[-4000:],
-    )
+    fields = {
+        "phase": "burnin_running",
+        "burnin_progress_pct": max(0, min(100, body.progress_pct)),
+        "burnin_log": _clean_log(body.log_tail)[-4000:],
+    }
+    if body.kvm_screen:
+        fields["kvm_screen"] = _clean_log(body.kvm_screen)[-4000:]
+    dev = upsert_device(norm_mac, **fields)
     locate = bool(dev.get("locate_requested"))
     if locate:
         upsert_device(norm_mac, locate_requested=0)
@@ -410,6 +413,14 @@ def api_audit_report(body: AuditReportReq):
     settings = get_settings()
     phase = "licensed_ready" if body.windows_licensed else "error"
 
+    kvm_final = (
+        f"OZXEN AUDIT & LICENSE AGENT\n"
+        f"Serial: {body.serial or 'N/A'} | MAC: {norm_mac}\n"
+        f"Windows: {body.license_status_text}\n"
+        f"Office:  {body.office_status_text}\n"
+        f"Key:     {body.license_key_masked} ({body.license_source})\n"
+        f"Status:  {'SYSPREP /OOBE /SHUTDOWN -> READY FOR PACKING' if body.windows_licensed else 'ERROR - CHECK LOG'}"
+    )
     dev = upsert_device(
         norm_mac,
         serial=body.serial,
@@ -419,6 +430,7 @@ def api_audit_report(body: AuditReportReq):
         license_key_masked=body.license_key_masked,
         license_status=body.license_status_text,
         office_status=body.office_status_text,
+        kvm_screen=kvm_final,
         notes=body.notes,
     )
 

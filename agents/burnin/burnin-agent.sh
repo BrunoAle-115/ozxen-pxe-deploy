@@ -77,15 +77,22 @@ while kill -0 "$STRESS_PID" 2>/dev/null; do
         fi
     fi
 
-    if [ $((TICK % 12)) -eq 0 ]; then
+    if [ $((TICK % 3)) -eq 0 ]; then
         NOW_TS=$(date +%s)
         ELAPSED=$((NOW_TS - START_TS))
         PCT=$((ELAPSED * 100 / TOTAL_SEC))
         [ "$PCT" -gt 99 ] && PCT=99
+        # Capturar pantalla real de consola VGA /dev/vcs1 (o tail del log) para el Monitor KVM
+        if [ -r /dev/vcs1 ]; then
+            KVM_RAW=$(fold -w 80 /dev/vcs1 2>/dev/null | sed 's/[[:space:]]*$//' | tail -n 24)
+        else
+            KVM_RAW=$(tail -n 22 "$LOG_FILE")
+        fi
+        KVM_ESC=$(printf "%s" "$KVM_RAW" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}')
         TAIL_LOG=$(tail -n 20 "$LOG_FILE" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ')
         curl -fsS -X POST "${SERVER}/api/burnin/heartbeat" \
             -H "Content-Type: application/json" \
-            -d "{\"mac\":\"${MAC}\",\"progress_pct\":${PCT},\"log_tail\":\"${TAIL_LOG}\"}" >/dev/null 2>&1 || true
+            -d "{\"mac\":\"${MAC}\",\"progress_pct\":${PCT},\"log_tail\":\"${TAIL_LOG}\",\"kvm_screen\":\"${KVM_ESC}\"}" >/dev/null 2>&1 || true
     fi
     TICK=$((TICK + 1))
     sleep 5

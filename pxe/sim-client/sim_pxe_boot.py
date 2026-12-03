@@ -90,6 +90,13 @@ def run_real_burnin():
     http_json("/api/burnin/heartbeat", {"mac": SIM_MAC, "progress_pct": 50, "log_tail": "Ejecutando memtester 16M + stress-ng..."})
 
     mem_out = subprocess.run(["memtester", "16M", "1"], capture_output=True, text=True, check=True)
+    clean_mem = mem_out.stdout.replace("\x08", "")
+    http_json("/api/burnin/heartbeat", {
+        "mac": SIM_MAC,
+        "progress_pct": 80,
+        "log_tail": clean_mem[-1500:],
+        "kvm_screen": "root@ozxen-pxe:~# memtester 16M 1\n" + "\n".join(clean_mem.splitlines()[-18:])
+    })
     subprocess.run(["stress-ng", "--vm", "1", "--vm-bytes", "32M", "--verify", "--timeout", "4s"], check=True)
 
     tests = [

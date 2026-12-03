@@ -16,6 +16,7 @@ interface Device {
   burnin_progress_pct: number;
   burnin_log: string;
   burnin_report_json: string;
+  kvm_screen: string;
   license_source: string;
   license_key_masked: string;
   license_status: string;
@@ -53,12 +54,14 @@ const PHASE_LABELS: Record<string, string> = {
   error: 'Error',
 };
 
-type NavSection = 'overview' | 'nodes' | 'vault' | 'infra' | 'settings';
+type NavSection = 'overview' | 'kvm' | 'nodes' | 'vault' | 'infra' | 'settings';
 type InspectorTab = 'summary' | 'memtest' | 'log';
 
 export default function ConsoleApp() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [section, setSection] = useState<NavSection>('overview');
+  const [kvmFilter, setKvmFilter] = useState<string>('all');
+  const [kvmZoomMac, setKvmZoomMac] = useState<string | null>(null);
   const [selectedMac, setSelectedMac] = useState<string>('');
   const [inspTab, setInspTab] = useState<InspectorTab>('summary');
   const [search, setSearch] = useState('');
@@ -317,6 +320,10 @@ export default function ConsoleApp() {
           <span>Resumen y Telemetría</span>
           <span className="nav-count">{devices.length}</span>
         </button>
+        <button type="button" className={`nav-item ${section === 'kvm' ? 'active' : ''}`} onClick={() => setSection('kvm')}>
+          <span>Monitor KVM</span>
+          <span className="nav-count">{devices.filter((d) => d.phase === 'burnin_running').length}</span>
+        </button>
         <button type="button" className={`nav-item ${section === 'nodes' ? 'active' : ''}`} onClick={() => setSection('nodes')}>
           <span>Nodos y Cola PXE</span>
           <span className="nav-count">{devices.filter((d) => d.phase === 'licensed_ready').length}/{devices.length}</span>
@@ -421,6 +428,85 @@ export default function ConsoleApp() {
                   </tbody>
                 </table>
               </div>
+            </div>
+          </>
+        )}
+
+        {/* SECTION: MONITOR KVM MULTIVISTA */}
+        {section === 'kvm' && (
+          <>
+            <div className="console-panel">
+              <div className="panel-bar">
+                <h2>Monitor KVM en vivo (Consola VGA / Estado por equipo)</h2>
+                <div className="toolbar">
+                  {[
+                    ['all', 'Todos'],
+                    ['burnin_running', 'Fase 1: Burn-in'],
+                    ['burnin_pass', 'Aprobados'],
+                    ['licensed_ready', 'Listos OOBE'],
+                    ['fail', 'Fallos'],
+                  ].map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`btn ${kvmFilter === val ? 'btn-primary' : ''}`}
+                      onClick={() => setKvmFilter(val)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="kvm-grid">
+              {filteredDevices
+                .filter((d) => {
+                  if (kvmFilter === 'all') return true;
+                  if (kvmFilter === 'fail') return d.phase === 'burnin_fail' || d.phase === 'error';
+                  return d.phase === kvmFilter;
+                })
+                .map((d) => {
+                  const tileCls =
+                    d.phase === 'licensed_ready'
+                      ? 'is-ready'
+                      : d.phase === 'burnin_fail' || d.phase === 'error'
+                      ? 'is-fail'
+                      : d.phase === 'burnin_running'
+                      ? 'is-burnin'
+                      : '';
+                  const screenTxt =
+                    d.kvm_screen ||
+                    d.burnin_log ||
+                    `OZXEN PXE NODE\nMAC: ${d.mac}\nSerial: ${d.serial || 'N/A'}\nEstado: ${PHASE_LABELS[d.phase] || d.phase}\nEsperando telemetría de consola...`;
+                  return (
+                    <div key={d.mac} className={`kvm-tile ${tileCls}`}>
+                      <div className="kvm-head">
+                        <div>
+                          <strong className="mono">{d.asset_tag || d.serial || d.mac}</strong>
+                          <div className="muted mono">{d.mac} ({d.ram_gb || 0} GB)</div>
+                        </div>
+                        <span className={`badge b-${d.phase}`}>{PHASE_LABELS[d.phase] || d.phase}</span>
+                      </div>
+                      <pre className="kvm-screen">{screenTxt}</pre>
+                      <div className="kvm-foot">
+                        <span className="muted mono">Progreso: {d.burnin_progress_pct || 0}%</span>
+                        <div className="toolbar">
+                          <button type="button" className="btn" onClick={() => setKvmZoomMac(d.mac)}>Ampliar KVM</button>
+                          <button type="button" className="btn" onClick={() => locateLed(d.mac)}>
+                            {locateNotice[d.mac] ? 'LED 30s...' : 'Localizar LED'}
+                          </button>
+                          <a className="btn" href={`/api/report/${encodeURIComponent(d.mac)}`} target="_blank">Informe</a>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              {filteredDevices.length === 0 && (
+                <div className="console-panel">
+                  <div className="panel-body muted">No hay equipos conectados para mostrar en el Monitor KVM.</div>
+                </div>
+              )}
             </div>
           </>
         )}
@@ -769,6 +855,25 @@ export default function ConsoleApp() {
           </div>
         )}
       </main>
+
+      {kvmZoomMac && (() => {
+        const kd = devices.find((x) => x.mac === kvmZoomMac);
+        if (!kd) return null;
+        return (
+          <div className="kvm-modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setKvmZoomMac(null); }}>
+            <div className="kvm-modal-box">
+              <div className="panel-bar">
+                <h2>KVM Consola: {kd.asset_tag || kd.serial || kd.mac} ({kd.mac})</h2>
+                <div className="toolbar">
+                  <span className={`badge b-${kd.phase}`}>{PHASE_LABELS[kd.phase] || kd.phase}</span>
+                  <button type="button" className="btn" onClick={() => setKvmZoomMac(null)}>Cerrar</button>
+                </div>
+              </div>
+              <pre className="kvm-modal-screen">{kd.kvm_screen || kd.burnin_log || 'Sin captura de consola.'}</pre>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

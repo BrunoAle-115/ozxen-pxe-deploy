@@ -53,6 +53,7 @@ def init_db() -> None:
                 burnin_progress_pct INTEGER DEFAULT 0,
                 burnin_log TEXT DEFAULT '',
                 burnin_report_json TEXT DEFAULT '[]',
+                kvm_screen TEXT DEFAULT '',
                 license_source TEXT DEFAULT '',
                 license_key_masked TEXT DEFAULT '',
                 license_status TEXT DEFAULT '',
@@ -85,6 +86,8 @@ def init_db() -> None:
             conn.execute("ALTER TABLE devices ADD COLUMN asset_tag TEXT DEFAULT ''")
         if "locate_requested" not in existing_cols:
             conn.execute("ALTER TABLE devices ADD COLUMN locate_requested INTEGER DEFAULT 0")
+        if "kvm_screen" not in existing_cols:
+            conn.execute("ALTER TABLE devices ADD COLUMN kvm_screen TEXT DEFAULT ''")
 
         defaults = {
             "burnin_hours": "12",
@@ -145,6 +148,7 @@ def upsert_device(mac: str, **fields: Any) -> dict[str, Any]:
                 "burnin_progress_pct",
                 "burnin_log",
                 "burnin_report_json",
+                "kvm_screen",
                 "license_source",
                 "license_key_masked",
                 "license_status",

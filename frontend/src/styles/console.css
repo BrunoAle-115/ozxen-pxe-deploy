@@ -415,3 +415,87 @@ pre.console-log {
 .c-warn { color: var(--warn); }
 .c-err { color: var(--err); }
 .c-info { color: var(--info); }
+
+/* Multi-PC KVM Monitor Wall */
+.kvm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.kvm-tile {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kvm-tile.is-ready { border-color: var(--ok); }
+.kvm-tile.is-fail { border-color: var(--err); }
+.kvm-tile.is-burnin { border-color: var(--warn); }
+
+.kvm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--bg-surface-2);
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+
+.kvm-screen {
+  background: #050608;
+  color: #d4f7dc;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  padding: 10px 12px;
+  height: 210px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.kvm-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px;
+  background: var(--bg-surface-2);
+  border-top: 1px solid var(--border);
+  gap: 6px;
+}
+
+.kvm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 20px;
+}
+
+.kvm-modal-box {
+  width: min(980px, 100%);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.kvm-modal-screen {
+  background: #050608;
+  color: #d4f7dc;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.42;
+  padding: 16px;
+  height: 62vh;
+  overflow: auto;
+  white-space: pre-wrap;
+}
