@@ -17,11 +17,17 @@ fi
 
 echo "Buscando particion NTFS con sources/install.wim..."
 USB_DEV=""
+SRC_SUBDIR=""
 mkdir -p "$MNT_DIR"
 for dev in $(lsblk -rpno NAME,FSTYPE | awk '$2=="ntfs" {print $1}'); do
     if mount -o ro "$dev" "$MNT_DIR" 2>/dev/null; then
         if [ -f "$MNT_DIR/sources/install.wim" ] || [ -f "$MNT_DIR/sources/install.esd" ]; then
             USB_DEV="$dev"
+            SRC_SUBDIR="$MNT_DIR"
+            break
+        elif [ -f "$MNT_DIR/images/${PROFILE}/sources/install.wim" ] || [ -f "$MNT_DIR/images/${PROFILE}/sources/install.esd" ]; then
+            USB_DEV="$dev"
+            SRC_SUBDIR="$MNT_DIR/images/${PROFILE}"
             break
         fi
         umount "$MNT_DIR" || true
@@ -33,9 +39,9 @@ if [ -z "$USB_DEV" ]; then
     exit 1
 fi
 
-echo "Encontrado instalador en $USB_DEV. Copiando a $IMG_DIR (puede tomar varios minutos)..."
+echo "Encontrado instalador en $USB_DEV ($SRC_SUBDIR). Copiando a $IMG_DIR (puede tomar varios minutos)..."
 mkdir -p "$IMG_DIR" "$WINPE_DIR/boot" "$WINPE_DIR/sources"
-rsync -ah --info=progress2 --exclude="System Volume Information" --exclude="\$RECYCLE.BIN" "$MNT_DIR/" "$IMG_DIR/"
+rsync -ah --info=progress2 --exclude="System Volume Information" --exclude="\$RECYCLE.BIN" "$SRC_SUBDIR/" "$IMG_DIR/"
 
 # Copiar archivos WinPE para wimboot (busqueda case-insensitive porque Linux distingue mayusculas en NTFS)
 BCD_SRC=$(find "$IMG_DIR" -maxdepth 3 -iname "bcd" | grep -i "/boot/" | head -n1)
