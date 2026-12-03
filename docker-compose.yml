@@ -1,0 +1,78 @@
+services:
+  panel:
+    build: .
+    container_name: pxe-deploy-panel
+    ports:
+      - "8080:8080"
+    environment:
+      - PXE_SERVER_IP=${PXE_SERVER_IP:-172.28.0.10}
+      - PXE_SERVER_PORT=8080
+      - PXE_DB_PATH=/app/data/deploy.db
+    volumes:
+      - ./data:/app/data
+      - ./boot_files:/app/app/static/boot
+    networks:
+      pxe_sim_net:
+        ipv4_address: 172.28.0.10
+    restart: unless-stopped
+
+  proxydhcp:
+    build:
+      context: .
+      dockerfile: pxe/Dockerfile.proxydhcp
+    container_name: pxe-proxydhcp
+    cap_add:
+      - NET_ADMIN
+    networks:
+      pxe_sim_net:
+        ipv4_address: 172.28.0.11
+    depends_on:
+      - panel
+    restart: unless-stopped
+
+  # Simula el router normal de tu LAN no administrada (entrega IPs sin opciones PXE)
+  router-dhcp:
+    image: alpine:3.20
+    container_name: pxe-sim-router
+    cap_add:
+      - NET_ADMIN
+    command: >
+      sh -c "apk add --no-cache dnsmasq &&
+             dnsmasq --no-daemon --interface=eth0 --bind-interfaces
+             --dhcp-range=172.28.0.100,172.28.0.200,12h --log-dhcp"
+    networks:
+      pxe_sim_net:
+        ipv4_address: 172.28.0.2
+    profiles:
+      - sim
+
+  # Simula un PC/BIOS vacio arrancando por PXE -> Burn-in -> Licencia OEM -> OOBE
+  pxe-client-sim:
+    build:
+      context: .
+      dockerfile: pxe/sim-client/Dockerfile
+    container_name: pxe-client-sim
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - PANEL_URL=http://172.28.0.10:8080
+      - PROXY_DHCP_IP=172.28.0.11
+      - SIM_MAC=02:42:ac:1c:00:99
+      - SIM_SERIAL=SN-CASE-SIM-01
+    networks:
+      pxe_sim_net:
+        ipv4_address: 172.28.0.50
+    depends_on:
+      - panel
+      - proxydhcp
+      - router-dhcp
+    profiles:
+      - sim
+
+networks:
+  pxe_sim_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

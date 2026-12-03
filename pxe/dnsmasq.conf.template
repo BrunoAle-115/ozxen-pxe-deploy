@@ -1,0 +1,28 @@
+# ProxyDHCP para red LAN no administrada (no asigna IPs, no choca con el router)
+port=0
+log-dhcp
+interface=__IFACE__
+bind-interfaces
+
+# Modo ProxyDHCP en la subred actual de tu LAN
+dhcp-range=__SUBNET_IP__,proxy
+
+# Habilitar servidor TFTP integrado
+enable-tftp
+tftp-root=/srv/pxe/tftp
+
+# Detectar arquitectura cliente (BIOS vs UEFI x64) y si ya corre iPXE
+dhcp-match=set:efi-x86_64,option:client-arch,7
+dhcp-match=set:efi-x86_64,option:client-arch,9
+dhcp-match=set:ipxe,175
+
+# Si ya arranco iPXE, entregar autoexec.ipxe (que expande ${net0/mac} y encadena al Panel Web)
+dhcp-boot=tag:ipxe,autoexec.ipxe
+pxe-service=tag:ipxe,x86PC,"OZXEN iPXE Menu",autoexec.ipxe
+pxe-service=tag:ipxe,X86-64_EFI,"OZXEN iPXE Menu",autoexec.ipxe
+
+# Primer arranque PXE: entregar binario iPXE oficial segun BIOS o UEFI
+dhcp-boot=tag:!ipxe,tag:!efi-x86_64,undionly.kpxe
+dhcp-boot=tag:!ipxe,tag:efi-x86_64,ipxe.efi
+pxe-service=tag:!ipxe,x86PC,"OZXEN PXE BIOS (iPXE)",undionly.kpxe
+pxe-service=tag:!ipxe,X86-64_EFI,"OZXEN PXE UEFI (iPXE)",ipxe.efi

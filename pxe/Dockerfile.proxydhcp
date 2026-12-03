@@ -1,0 +1,11 @@
+FROM alpine:3.20
+
+RUN apk add --no-cache dnsmasq curl tftp-hpa \
+    && mkdir -p /srv/pxe/tftp \
+    && curl -fsSL -o /srv/pxe/tftp/ipxe.efi https://boot.netboot.xyz/ipxe/netboot.xyz.efi \
+    && curl -fsSL -o /srv/pxe/tftp/undionly.kpxe https://boot.ipxe.org/undionly.kpxe
+
+COPY pxe/dnsmasq.docker.conf /etc/dnsmasq.conf
+
+EXPOSE 67/udp 69/udp 4011/udp
+CMD ["dnsmasq", "--no-daemon", "--log-queries", "--log-dhcp"]

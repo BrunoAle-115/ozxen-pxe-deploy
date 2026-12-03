@@ -1,0 +1,286 @@
+/* ---------- Button ---------- */
+.ui-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: var(--ui-h-md);
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--ui-r);
+  background: none;
+  color: var(--ui-ink);
+  font: 500 15px/1 var(--ui-font);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--ui-base) var(--ui-ease),
+    color var(--ui-base) var(--ui-ease),
+    box-shadow var(--ui-base) var(--ui-ease),
+    transform var(--ui-fast) var(--ui-ease);
+}
+.ui-btn[data-size="sm"] { height: var(--ui-h-sm); padding: 0 14px; font-size: 14px; }
+.ui-btn[data-size="lg"] { height: var(--ui-h-lg); padding: 0 26px; font-size: 16px; }
+.ui-btn[data-block] { display: grid; width: 100%; }
+
+/* The small size looks 36px tall but still takes a 44px tap. */
+.ui-btn[data-size="sm"]::after { content: ""; position: absolute; inset: -4px 0; }
+
+.ui-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.ui-btn:active { transform: scale(.98); }
+.ui-btn[aria-disabled="true"] { cursor: progress; transform: none; }
+
+/* Every label sits in the same grid cell, so the button is always as wide
+   as its longest label and never changes size between states. */
+.ui-btn__face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--ui-fast) var(--ui-ease),
+    transform var(--ui-base) var(--ui-ease);
+}
+.ui-btn[data-state="idle"]    [data-face="idle"],
+.ui-btn[data-state="pending"] [data-face="idle"],
+.ui-btn[data-state="loading"] [data-face="loading"],
+.ui-btn[data-state="success"] [data-face="success"],
+.ui-btn[data-state="error"]   [data-face="error"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Filled ---------- */
+.ui-btn[data-variant="filled"] { background: var(--ui-accent); color: var(--ui-on-accent); }
+.ui-btn[data-variant="filled"] { box-shadow: var(--ui-shadow); }
+.ui-btn[data-variant="filled"][data-state="success"] { background: var(--ui-ok); color: var(--ui-on-ok); }
+.ui-btn[data-variant="filled"][data-state="error"] { background: var(--ui-bad); color: var(--ui-on-bad); }
+@media (hover: hover) {
+  .ui-btn[data-variant="filled"][data-state="idle"]:hover {
+    background: color-mix(in srgb, var(--ui-accent) 84%, var(--ui-surface));
+  }
+}
+
+/* ---------- Bordered ---------- */
+.ui-btn[data-variant="bordered"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+.ui-btn[data-variant="bordered"][data-state="loading"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line); }
+.ui-btn[data-variant="bordered"][data-state="success"] { color: var(--ui-ok); box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ok); }
+.ui-btn[data-variant="bordered"][data-state="error"] { color: var(--ui-bad); box-shadow: inset 0 0 0 var(--ui-border) var(--ui-bad); }
+@media (hover: hover) {
+  .ui-btn[data-variant="bordered"][data-state="idle"]:hover {
+    background: color-mix(in srgb, var(--ui-ink) 7%, transparent);
+    box-shadow: inset 0 0 0 var(--ui-border) var(--ui-ink);
+  }
+}
+
+/* Bordered shows progress on the border itself: a short stroke travels round it. */
+@property --ui-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.ui-btn[data-variant="bordered"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: var(--ui-border);
+  border-radius: inherit;
+  background: conic-gradient(from var(--ui-turn), transparent 0 58%, var(--ui-accent));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-base) var(--ui-ease);
+}
+.ui-btn[data-variant="bordered"][data-state="loading"]::before {
+  opacity: 1;
+  animation: ui-turn 1.1s linear infinite;
+}
+@keyframes ui-turn { to { --ui-turn: 360deg; } }
+
+/* ---------- Icons ---------- */
+.ui-btn__spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}
+.ui-btn[data-state="loading"] .ui-btn__spin { animation: ui-spin .7s linear infinite; }
+.ui-btn[data-variant="bordered"] .ui-btn__spin { display: none; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+.ui-btn__icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ui-btn__icon--check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0s linear var(--ui-base);
+}
+.ui-btn[data-state="success"] .ui-btn__icon--check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--ui-slow) var(--ui-ease) 80ms;
+}
+
+/* Announcements for screen readers live here, out of sight. */
+.ui-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Live button (optional script) ----------
+   Letters that roll like a departure board, a fill that makes the button its own
+   progress bar, an echo on success and a soft light under the cursor.
+   Without the script, the spinner and travelling border above are used. */
+.ui-btn[data-live] { isolation: isolate; }
+.ui-btn[data-live] .ui-btn__spin { display: none; }           /* the fill replaces the spinner */
+.ui-btn[data-live]::before { display: none; }                 /* and the travelling border */
+.ui-btn[data-live][data-variant="bordered"][data-state="loading"] { box-shadow: inset 0 0 0 var(--ui-border) var(--ui-line-strong); }
+
+/* Sits behind the label, clipped to the button's shape. */
+.ui-btn__under {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The button as its own progress bar. */
+.ui-btn__bar {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--ui-btn-progress, 0));
+  transform-origin: left;
+  background: color-mix(in srgb, var(--ui-on-accent) 26%, transparent);
+  opacity: 0;
+  transition: opacity var(--ui-base) var(--ui-ease);
+}
+.ui-btn[data-variant="bordered"] .ui-btn__bar { background: color-mix(in srgb, var(--ui-ink) 13%, transparent); }
+.ui-btn[data-state="loading"] .ui-btn__bar,
+.ui-btn[data-filling] .ui-btn__bar { opacity: 1; }
+
+/* A soft light that follows the cursor. */
+.ui-btn__sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 84px at var(--ui-btn-mx, 50%) var(--ui-btn-my, 50%), color-mix(in srgb, var(--ui-on-accent) 22%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--ui-slow) var(--ui-ease);
+}
+.ui-btn[data-variant="bordered"] .ui-btn__sheen {
+  background: radial-gradient(circle 84px at var(--ui-btn-mx, 50%) var(--ui-btn-my, 50%), color-mix(in srgb, var(--ui-ink) 11%, transparent), transparent);
+}
+.ui-btn[data-near] .ui-btn__sheen { opacity: 1; }
+/* No hover light in dark themes: a glow on a dark surface reads as a smudge. */
+[data-theme="dark"] .ui-btn__sheen, .dark .ui-btn__sheen { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ui-btn:not([data-theme="light"] *) .ui-btn__sheen { display: none; } }
+
+/* The echo: an outline that lifts off the button on success. */
+.ui-btn__echo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: var(--ui-border) solid var(--ui-ok);
+  opacity: 0;
+  pointer-events: none;
+}
+.ui-btn[data-variant="bordered"] .ui-btn__echo { outline-color: var(--ui-ok); }
+
+/* Letters roll in from below and out through the top, one after another. */
+.ui-btn[data-live] .ui-btn__face { transform: none; }
+.ui-btn[data-live] .ui-btn__face[data-leaving] { opacity: 1; }
+.ui-btn[data-live] .ui-btn__face[data-leaving] > :not(.ui-btn__ch) { opacity: 0; }
+.ui-btn__ch {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+  transform: translateY(75%);
+  /* Leaving is quick, so the old word is gone before the new one arrives. */
+  transition:
+    transform 170ms var(--ui-ease) calc(var(--i, 0) * 8ms),
+    opacity 110ms var(--ui-ease) calc(var(--i, 0) * 8ms);
+}
+.ui-btn__face[data-leaving] .ui-btn__ch { transform: translateY(-75%); }
+.ui-btn[data-state="idle"]    [data-face="idle"] .ui-btn__ch,
+.ui-btn[data-state="pending"] [data-face="idle"] .ui-btn__ch,
+.ui-btn[data-state="loading"] [data-face="loading"] .ui-btn__ch,
+.ui-btn[data-state="success"] [data-face="success"] .ui-btn__ch,
+.ui-btn[data-state="error"]   [data-face="error"] .ui-btn__ch {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 320ms var(--ui-ease) calc(130ms + var(--i, 0) * 20ms),
+    opacity var(--ui-fast) var(--ui-ease) calc(130ms + var(--i, 0) * 20ms);
+}
+/* The letters sit closer together than separate words would. */
+.ui-btn[data-live] .ui-btn__face { gap: 0; }
+.ui-btn[data-live] .ui-btn__face > svg { margin-right: 8px; }
+
+/* ---------- Reduced motion ----------
+   Follows the system setting, or data-motion="reduce" on any parent.
+   Labels cross-fade in place, nothing slides, spins or draws. */
+@keyframes ui-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn .ui-btn__ch, .ui-btn .ui-btn__face[data-leaving] .ui-btn__ch { transform: none; transition: opacity var(--ui-fast) linear; }
+  .ui-btn .ui-btn__face[data-leaving] { opacity: 0; }
+  .ui-btn .ui-btn__sheen { display: none; }
+  .ui-btn:active { transform: none; }
+  .ui-btn .ui-btn__face { transform: none; }
+  .ui-btn[data-variant="bordered"]::before { display: none; }
+  .ui-btn[data-variant="bordered"] .ui-btn__spin { display: block; }
+  .ui-btn[data-state="loading"] .ui-btn__spin { animation: ui-pulse 1.4s ease-in-out infinite; }
+  .ui-btn .ui-btn__icon--check path { stroke-dashoffset: 0; transition: none; }
+}
+[data-motion="reduce"] .ui-btn .ui-btn__ch,
+[data-motion="reduce"] .ui-btn .ui-btn__face[data-leaving] .ui-btn__ch { transform: none; transition: opacity var(--ui-fast) linear; }
+[data-motion="reduce"] .ui-btn .ui-btn__face[data-leaving] { opacity: 0; }
+[data-motion="reduce"] .ui-btn .ui-btn__sheen { display: none; }
+[data-motion="reduce"] .ui-btn:active { transform: none; }
+[data-motion="reduce"] .ui-btn .ui-btn__face { transform: none; }
+[data-motion="reduce"] .ui-btn[data-variant="bordered"]::before { display: none; }
+[data-motion="reduce"] .ui-btn[data-variant="bordered"] .ui-btn__spin { display: block; }
+[data-motion="reduce"] .ui-btn[data-state="loading"] .ui-btn__spin { animation: ui-pulse 1.4s ease-in-out infinite; }
+[data-motion="reduce"] .ui-btn .ui-btn__icon--check path { stroke-dashoffset: 0; transition: none; }
+
+/* Inside a grid or a column flex parent, keep its own width instead of stretching. data-block opts back in. */
+.ui-btn:not([data-block]) { justify-self: start; align-self: start; }
+
+/* ---------- Body drawn on the graphics chip ----------
+   When the script draws the body itself, the CSS background, outline, progress bar
+   and light are switched off, and these colours are handed to the drawing instead:
+   `color` is the body, `caret-color` the inside of an outline, `outline-color` the progress. */
+.ui-btn[data-gpu] { background: none !important; box-shadow: none !important; overflow: visible; }
+.ui-btn[data-gpu] .ui-btn__bar, .ui-btn[data-gpu] .ui-btn__sheen { display: none; }
+.ui-btn[data-gpu][data-variant="filled"] .ui-liquid { color: var(--ui-accent); outline-color: color-mix(in srgb, var(--ui-on-accent) 26%, var(--ui-accent)); }
+.ui-btn[data-gpu][data-variant="filled"][data-state="success"] .ui-liquid { color: var(--ui-ok); }
+.ui-btn[data-gpu][data-variant="filled"][data-state="error"] .ui-liquid { color: var(--ui-bad); }
+.ui-btn[data-gpu][data-variant="bordered"] .ui-liquid { color: var(--ui-line-strong); caret-color: transparent; outline-color: color-mix(in srgb, var(--ui-ink) 13%, transparent); }
+.ui-btn[data-gpu][data-variant="bordered"][data-state="loading"] .ui-liquid { color: var(--ui-line); }
+.ui-btn[data-gpu][data-variant="bordered"][data-state="success"] .ui-liquid { color: var(--ui-ok); }
+.ui-btn[data-gpu][data-variant="bordered"][data-state="error"] .ui-liquid { color: var(--ui-bad); }
+@media (hover: hover) {
+  .ui-btn[data-gpu][data-variant="filled"][data-state="idle"]:hover .ui-liquid { color: color-mix(in srgb, var(--ui-accent) 86%, var(--ui-surface)); }
+  .ui-btn[data-gpu][data-variant="bordered"][data-state="idle"]:hover .ui-liquid { color: var(--ui-ink); }
+}
+
+/* ---------- Built from characters (liveButton with `ascii`) ----------
+   There is no solid body: the characters are the button. The label takes the characters' colour
+   and a soft halo in the page colour, so it reads cleanly on the character field. */
+.ui-btn[data-ascii] { color: var(--ui-ascii-ink, var(--ui-ink)) !important; }
+.ui-btn[data-ascii] .ui-btn__face { text-shadow: 0 0 6px var(--ui-surface), 0 0 2px var(--ui-surface); }
+.ui-btn[data-ascii][data-variant="filled"] { font-weight: 600; }

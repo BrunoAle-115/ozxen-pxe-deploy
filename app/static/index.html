@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OZXEN · PXE Deploy & Burn-in Control</title>
+  <style>
+    /* Hallmark v2.0.0 · Corporate Black OZXEN · App Screen (PXE & Burn-in Workbench)
+       Critique: Fix blocking modal overlay, remove uppercase tracking & middle-dots, enforce :root tokens and :focus-visible. */
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181d;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #0066cc;
+      --accent-hover: #197ce0;
+      --ok: #10b981;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --brand-plate: #ffffff;
+      --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+
+    .shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-plate {
+      background: var(--brand-plate);
+      padding: 6px 12px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .brand-plate img {
+      height: 28px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .brand-title p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--text);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .kpi-val {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .c-warn { color: var(--warn); }
+    .c-info { color: var(--info); }
+    .c-ok { color: var(--ok); }
+    .c-err { color: var(--err); }
+
+    /* Main Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      font-size: 1.02rem;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.82rem;
+      background: var(--surface-2);
+    }
+
+    tbody tr:hover td { background: var(--surface-2); }
+
+    .mono { font-family: var(--font-mono); font-size: 0.82rem; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .b-new { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }
+    .b-burnin_running { background: var(--warn-bg); color: var(--warn); }
+    .b-burnin_pass { background: var(--info-bg); color: var(--info); }
+    .b-burnin_fail, .b-error { background: var(--err-bg); color: var(--err); }
+    .b-audit_running, .b-deploying { background: var(--info-bg); color: var(--info); }
+    .b-licensed_ready { background: var(--ok-bg); color: var(--ok); }
+
+    .progress-track {
+      width: 84px;
+      height: 6px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--accent);
+      transform-origin: left center;
+      transition: transform 0.2s ease;
+    }
+
+    /* Controls */
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover { border-color: var(--accent); background: var(--surface); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--text);
+      padding: 8px 15px;
+      font-size: 0.86rem;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-danger { color: var(--err); }
+    .btn-danger:hover { border-color: var(--err); }
+
+    select, input, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      font-family: var(--font-mono);
+      resize: vertical;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; color: var(--muted); font-size: 0.82rem; margin-bottom: 5px; }
+    .field input, .field select { width: 100%; }
+
+    /* Modal: declared BEFORE [hidden] so hidden always wins */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: min(760px, 100%);
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 6px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      max-height: 55vh;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    [hidden], .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-plate">
+          <img src="/static/ozxen-logo.png" alt="OZXEN By EXACT" />
+        </div>
+        <div class="brand-title">
+          <h1>Control de Despliegue PXE &amp; Burn-in</h1>
+          <p>ProxyDHCP, diagnóstico RAM 12h, Windows 11 Audit Mode y licenciamiento OEM</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Secciones del panel">
+        <button type="button" class="tab-btn active" onclick="showTab('devices', this)">Equipos en red</button>
+        <button type="button" class="tab-btn" onclick="showTab('keys', this)">Claves OEM (<span id="hdrKeysAvail">0</span>)</button>
+        <button type="button" class="tab-btn" onclick="showTab('settings', this)">Configuración</button>
+      </nav>
+    </header>
+
+    <section class="kpi-grid" aria-label="Resumen operativo">
+      <div class="kpi-card"><div class="kpi-label">Equipos registrados</div><div class="kpi-val" id="stTotal">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Fase 1: Burn-in 12h</div><div class="kpi-val c-warn" id="stBurnin">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Burn-in aprobado</div><div class="kpi-val c-info" id="stPass">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Audit / activación</div><div class="kpi-val c-info" id="stAudit">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Listos (Sysprep OOBE)</div><div class="kpi-val c-ok" id="stReady">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Errores / fallos</div><div class="kpi-val c-err" id="stFail">0</div></div>
+    </section>
+
+    <main>
+      <!-- TAB: EQUIPOS -->
+      <section id="tab-devices" class="panel">
+        <div class="panel-head">
+          <h2>Cola de equipos por sticker y serie</h2>
+          <div class="toolbar">
+            <input id="searchSerial" type="search" placeholder="Buscar por sticker, serie o MAC..." oninput="renderDevices(true)" style="width: 245px;" />
+            <a href="/api/export.csv" class="btn">Exportar CSV</a>
+            <span class="muted mono" id="lastSync">--</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sticker (Pistola) / Serie</th>
+                <th>MAC y hardware</th>
+                <th>Estado</th>
+                <th>Burn-in</th>
+                <th>Perfil de imagen</th>
+                <th>Licencia OEM</th>
+                <th>Actualizado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="devicesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: CLAVES OEM -->
+      <section id="tab-keys" class="panel hidden">
+        <div class="grid-2">
+          <div>
+            <h2 style="margin-bottom: 6px;">Importar claves OEM</h2>
+            <p class="muted" style="margin-bottom: 12px;">
+              Asignada a case: <span class="mono">SERIAL,CLAVE</span> o <span class="mono">SERIAL,CLAVE,Win11Pro</span><br />
+              Pool libre: <span class="mono">XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</span>
+            </p>
+            <div class="field">
+              <label for="importEdition">Edición por defecto</label>
+              <select id="importEdition">
+                <option value="Win11Pro">Windows 11 Pro (OEM)</option>
+                <option value="Win11Home">Windows 11 Home (OEM)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="keysInput">Listado (una por línea)</label>
+              <textarea id="keysInput" placeholder="SN-CASE-001,XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"></textarea>
+            </div>
+            <div class="toolbar">
+              <button type="button" class="btn btn-primary" onclick="importKeys()">Importar claves</button>
+              <span id="importMsg" class="muted"></span>
+            </div>
+          </div>
+          <div>
+            <h2 style="margin-bottom: 10px;">Inventario de claves (<span id="keySummary">0</span>)</h2>
+            <div class="table-wrap" style="max-height: 360px; overflow-y: auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Terminación</th>
+                    <th>Serie asignada</th>
+                    <th>Edición</th>
+                    <th>Estado</th>
+                    <th>MAC</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="keysBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: CONFIGURACION -->
+      <section id="tab-settings" class="panel hidden">
+        <h2 style="margin-bottom: 16px;">Parámetros del servidor</h2>
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label for="cfgHours">Duración del Burn-in Test (horas)</label>
+              <input id="cfgHours" type="number" step="0.1" min="0.01" />
+            </div>
+            <div class="field">
+              <label for="cfgProfile">Perfil de imagen por defecto</label>
+              <select id="cfgProfile">
+                <option value="win11_office">Windows 11 26H2 + Office 2024 LTSC</option>
+                <option value="win11_no_office">Windows 11 26H2 sin Office</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="field">
+              <label for="cfgSysprep">Sellado Sysprep /oobe /shutdown al verificar licencia</label>
+              <select id="cfgSysprep">
+                <option value="true">Sí, apagar en pantalla inicial de país</option>
+                <option value="false">No, mantener en Audit Mode para revisión</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cfgIp">IP y puerto del servidor PXE</label>
+              <div style="display: flex; gap: 8px;">
+                <input id="cfgIp" placeholder="192.168.1.50" style="flex: 2;" />
+                <input id="cfgPort" placeholder="8080" style="flex: 1;" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top: 6px;">
+          <button type="button" class="btn btn-primary" onclick="saveSettings()">Guardar configuración</button>
+          <span id="cfgMsg" class="muted"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL LOG -->
+  <div id="logModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="logTitle" onclick="if(event.target===this) closeLog()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="logTitle">Log del equipo</strong>
+        <button type="button" class="btn" onclick="closeLog()">Cerrar</button>
+      </div>
+      <pre id="logContent"></pre>
+    </div>
+  </div>
+
+  <script>
+    let cachedDevices = [];
+    let settingsLoaded = false;
+
+    const PHASE_LABELS = {
+      new: "Detectado PXE",
+      burnin_running: "Fase 1: Burn-in",
+      burnin_pass: "Fase 1: Aprobado",
+      burnin_fail: "Fase 1: Fallo",
+      deploying: "Desplegando",
+      audit_running: "Fase 2: Audit",
+      licensed_ready: "Licenciado (OOBE)",
+      error: "Error"
+    };
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll("main > section").forEach(el => el.classList.add("hidden"));
+      document.getElementById("tab-" + name).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch("/api/dashboard");
+        if (!res.ok) return;
+        const data = await res.json();
+        cachedDevices = data.devices || [];
+
+        document.getElementById("stTotal").textContent = cachedDevices.length;
+        document.getElementById("stBurnin").textContent = cachedDevices.filter(d => d.phase === "burnin_running").length;
+        document.getElementById("stPass").textContent = cachedDevices.filter(d => d.phase === "burnin_pass").length;
+        document.getElementById("stAudit").textContent = cachedDevices.filter(d => d.phase === "audit_running" || d.phase === "deploying").length;
+        document.getElementById("stReady").textContent = cachedDevices.filter(d => d.phase === "licensed_ready").length;
+        document.getElementById("stFail").textContent = cachedDevices.filter(d => d.phase === "burnin_fail" || d.phase === "error").length;
+        document.getElementById("hdrKeysAvail").textContent = data.key_counts.available;
+        document.getElementById("lastSync").textContent = data.server_time;
+
+        renderDevices();
+
+        document.getElementById("keySummary").textContent =
+          `${data.key_counts.available} libres, ${data.key_counts.activated} activadas, ${data.key_counts.total} total`;
+
+        document.getElementById("keysBody").innerHTML = (data.keys || []).map(k => `
+          <tr>
+            <td class="mono">*****-${esc(k.last5)}</td>
+            <td class="mono">${esc(k.assigned_serial || "-")}</td>
+            <td>${esc(k.edition)}</td>
+            <td><span class="badge ${k.status === "available" ? "b-burnin_pass" : (k.status === "activated" ? "b-licensed_ready" : "b-burnin_running")}">${esc(k.status)}</span></td>
+            <td class="mono">${esc(k.assigned_mac || "-")}</td>
+            <td>${k.status === "available" ? `<button type="button" class="btn btn-danger" onclick="delKey(${Number(k.id)})">Eliminar</button>` : ""}</td>
+          </tr>
+        `).join("") || '<tr><td colspan="6" class="muted">Sin claves cargadas.</td></tr>';
+
+        if (!settingsLoaded && data.settings) {
+          document.getElementById("cfgHours").value = data.settings.burnin_hours || "12";
+          document.getElementById("cfgProfile").value = data.settings.default_profile || "win11_office";
+          document.getElementById("cfgSysprep").value = data.settings.auto_sysprep || "true";
+          document.getElementById("cfgIp").value = data.settings.server_ip || "";
+          document.getElementById("cfgPort").value = data.settings.server_port || "8080";
+          settingsLoaded = true;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderDevices(force = false) {
+      const tbody = document.getElementById("devicesBody");
+      if (!force && tbody && tbody.contains(document.activeElement)) return;
+      const q = (document.getElementById("searchSerial")?.value || "").trim().toLowerCase();
+      const filtered = cachedDevices.filter(d =>
+        !q ||
+        (d.asset_tag || "").toLowerCase().includes(q) ||
+        (d.serial || "").toLowerCase().includes(q) ||
+        (d.mac || "").toLowerCase().includes(q)
+      );
+      tbody.innerHTML = filtered.map(d => {
+        const pct = Math.max(0, Math.min(100, Number(d.burnin_progress_pct || 0)));
+        const macEsc = esc(d.mac);
+        return `
+          <tr>
+            <td>
+              <input
+                type="text"
+                class="mono"
+                value="${esc(d.asset_tag || "")}"
+                placeholder="Escanear sticker..."
+                aria-label="Sticker para ${macEsc}"
+                style="width: 155px; padding: 4px 8px; margin-bottom: 4px;"
+                onchange="saveAssetTag('${macEsc}', this.value)"
+                onkeydown="if(event.key==='Enter'){this.blur();}"
+              />
+              <div class="muted mono">BIOS: ${esc(d.serial || "N/A")}</div>
+            </td>
+            <td>
+              <div class="mono">${macEsc}</div>
+              <div class="muted">${esc(d.model || "Equipo")} ${d.ram_gb ? "(" + esc(d.ram_gb) + " GB)" : ""}</div>
+            </td>
+            <td><span class="badge b-${esc(d.phase)}">${esc(PHASE_LABELS[d.phase] || d.phase)}</span></td>
+            <td>
+              <div class="progress-track"><div class="progress-fill" style="transform: scaleX(${pct / 100});"></div></div>
+              <span class="mono">${pct}%</span>
+            </td>
+            <td>
+              <select aria-label="Perfil para ${macEsc}" onchange="changeProfile('${macEsc}', this.value)">
+                <option value="win11_office" ${d.image_profile === "win11_office" ? "selected" : ""}>Win11 + Office</option>
+                <option value="win11_no_office" ${d.image_profile === "win11_no_office" ? "selected" : ""}>Win11 sin Office</option>
+              </select>
+            </td>
+            <td>
+              <div class="mono">${esc(d.license_key_masked || "-")}</div>
+              <div class="muted">${esc(d.license_source || "")} ${esc(d.license_status || "")}</div>
+            </td>
+            <td class="muted mono">${esc(d.updated_at)}</td>
+            <td>
+              <div class="toolbar">
+                <button type="button" class="btn" onclick="locateDev('${macEsc}', this)">Localizar LED</button>
+                <a class="btn" href="/api/report/${encodeURIComponent(d.mac)}" target="_blank">Informe</a>
+                <button type="button" class="btn" onclick="openLog('${macEsc}')">Log</button>
+                <button type="button" class="btn" onclick="resetDev('${macEsc}')">Reset</button>
+                <button type="button" class="btn btn-danger" onclick="delDev('${macEsc}')">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("") || '<tr><td colspan="8" class="muted">Sin equipos coincidentes.</td></tr>';
+    }
+
+    async function saveAssetTag(mac, tag) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/asset-tag`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ asset_tag: tag })
+      });
+      loadDashboard();
+    }
+
+    async function locateDev(mac, btn) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/locate`, { method: "POST" });
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = "LED 30s...";
+        setTimeout(() => { btn.textContent = orig; }, 3000);
+      }
+    }
+
+    async function changeProfile(mac, profile) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/profile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ image_profile: profile })
+      });
+      loadDashboard();
+    }
+
+    async function resetDev(mac) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}/reset`, { method: "POST" });
+      loadDashboard();
+    }
+
+    async function delDev(mac) {
+      await fetch(`/api/devices/${encodeURIComponent(mac)}`, { method: "DELETE" });
+      loadDashboard();
+    }
+
+    async function importKeys() {
+      const keys_text = document.getElementById("keysInput").value.trim();
+      const msgEl = document.getElementById("importMsg");
+      if (!keys_text) {
+        msgEl.textContent = "Pega al menos una clave.";
+        return;
+      }
+      const edition = document.getElementById("importEdition").value;
+      const res = await fetch("/api/keys/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys_text, edition })
+      });
+      const r = await res.json();
+      msgEl.textContent = `Agregadas: ${r.added}, omitidas: ${r.skipped}`;
+      document.getElementById("keysInput").value = "";
+      loadDashboard();
+    }
+
+    async function delKey(id) {
+      await fetch(`/api/keys/${id}`, { method: "DELETE" });
+      loadDashboard();
+    }
+
+    async function saveSettings() {
+      const msgEl = document.getElementById("cfgMsg");
+      const payload = {
+        burnin_hours: document.getElementById("cfgHours").value,
+        default_profile: document.getElementById("cfgProfile").value,
+        auto_sysprep: document.getElementById("cfgSysprep").value,
+        server_ip: document.getElementById("cfgIp").value,
+        server_port: document.getElementById("cfgPort").value
+      };
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      msgEl.textContent = res.ok ? "Configuración guardada." : "Error al guardar.";
+      setTimeout(() => { msgEl.textContent = ""; }, 3000);
+    }
+
+    function openLog(mac) {
+      const d = cachedDevices.find(x => x.mac === mac);
+      document.getElementById("logTitle").textContent = `Log: ${mac} (${d?.serial || "N/A"})`;
+      document.getElementById("logContent").textContent =
+        (d?.burnin_log || "Sin log registrado.") + (d?.notes ? "\n\nNotas: " + d.notes : "");
+      document.getElementById("logModal").classList.remove("hidden");
+    }
+
+    function closeLog() {
+      document.getElementById("logModal").classList.add("hidden");
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeLog();
+    });
+
+    loadDashboard();
+    setInterval(loadDashboard, 5000);
+  </script>
+</body>
+</html>

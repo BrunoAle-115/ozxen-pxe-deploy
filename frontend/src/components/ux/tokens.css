@@ -1,0 +1,112 @@
+/* ---------- Tokens: one set, shared by Filled and Bordered ---------- */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --ui-bg: #F5F5F7;
+  --ui-surface: #FFFFFF;
+  --ui-ink: #1D1D1F;
+  --ui-ink-2: #6E6E73;
+  --ui-line: #D2D2D7;
+  --ui-line-strong: #86868B;
+  --ui-focus: #1D1D1F;
+  /* The one colour people change. Black and white until they pick. */
+  --ui-accent: #1D1D1F;
+  --ui-on-accent: #FFFFFF;
+  /* Filled surfaces are white and float on the page. The shadow is built the way a real one falls:
+     a hairline of contact right at the edge, then two wide, very soft layers below. Every layer is 6% black or less. */
+  --ui-fill: #FFFFFF;
+  --ui-fill-2: color-mix(in srgb, var(--ui-ink) 4%, #FFFFFF);   /* the same surface while pointed at or typed in */
+  --ui-shadow: 0 0 0 1px rgb(0 0 0 / .03), 0 1px 2px rgb(0 0 0 / .06), 0 10px 20px -6px rgb(0 0 0 / .06), 0 28px 56px -16px rgb(0 0 0 / .06);
+  --ui-shadow-f: drop-shadow(0 1px 1px rgb(0 0 0 / .06)) drop-shadow(0 3px 5px rgb(0 0 0 / .06));   /* the contact part only, for shapes drawn on the graphics chip */
+  /* Success and retry follow the accent. Give them their own colours if you want. */
+  --ui-ok: var(--ui-accent);
+  --ui-on-ok: var(--ui-on-accent);
+  --ui-bad: var(--ui-accent);
+  --ui-on-bad: var(--ui-on-accent);
+
+  /* Components use your project's font. Set a font here to give them their own. */
+  --ui-font: inherit;
+  --ui-r: 999px;   /* pill: fully rounded ends on every control */
+  --ui-border: 1px;   /* every outline in the library */
+  --ui-h-sm: 36px;
+  --ui-h-md: 44px;
+  --ui-h-lg: 52px;
+
+  --ui-fast: 140ms;
+  --ui-base: 220ms;
+  --ui-slow: 420ms;
+  --ui-ease: cubic-bezier(.2, .7, .2, 1);
+  /* A soft spring that overshoots a little, then settles. For things that move and land. */
+  --ui-spring: linear(0, 0.076 4.5%, 0.247 9.1%, 0.446 13.6%, 0.634 18.2%, 0.789 22.7%, 0.905 27.3%, 0.982 31.8%, 1.028 36.4%, 1.049 40.9%, 1.054 45.5%, 1.050 50.0%, 1.040 54.5%, 1.029 59.1%, 1.019 63.6%, 1.011 68.2%, 1.005 72.7%, 1.001 77.3%, 0.998 81.8%, 0.997 86.4%, 0.997 90.9%, 0.997 95.5%, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ui-bg: #1D1D1F;
+    --ui-surface: #000000;
+    --ui-ink: #F5F5F7;
+    --ui-ink-2: #A1A1A6;
+    --ui-line: #424245;
+    --ui-line-strong: #86868B;
+    --ui-focus: #F5F5F7;
+    /* The one colour people change. Black and white until they pick. */
+    --ui-accent: #F5F5F7;
+    --ui-on-accent: #1D1D1F;
+    /* On dark, a shadow cannot be seen, so filled surfaces are a soft tint instead. */
+    --ui-fill: color-mix(in srgb, var(--ui-ink) 11%, transparent);
+    --ui-fill-2: color-mix(in srgb, var(--ui-ink) 17%, transparent);
+    --ui-shadow: 0 0 0 transparent;
+    --ui-shadow-f: none;
+    /* Success and retry follow the accent. Give them their own colours if you want. */
+    --ui-ok: var(--ui-accent);
+    --ui-on-ok: var(--ui-on-accent);
+    --ui-bad: var(--ui-accent);
+    --ui-on-bad: var(--ui-on-accent);
+  }
+}
+/* Dark theme: data-theme="dark" on any parent, or the .dark class that Tailwind and shadcn projects use. */
+[data-theme="dark"], .dark {
+  color-scheme: dark;
+  --ui-bg: #1D1D1F;
+  --ui-surface: #000000;
+  --ui-ink: #F5F5F7;
+  --ui-ink-2: #A1A1A6;
+  --ui-line: #424245;
+  --ui-line-strong: #86868B;
+  --ui-focus: #F5F5F7;
+  /* The one colour people change. Black and white until they pick. */
+  --ui-accent: #F5F5F7;
+  --ui-on-accent: #1D1D1F;
+  /* On dark, a shadow cannot be seen, so filled surfaces are a soft tint instead. */
+  --ui-fill: color-mix(in srgb, var(--ui-ink) 11%, transparent);
+  --ui-fill-2: color-mix(in srgb, var(--ui-ink) 17%, transparent);
+  --ui-shadow: 0 0 0 transparent;
+  --ui-shadow-f: none;
+  /* Success and retry follow the accent. Give them their own colours if you want. */
+  --ui-ok: var(--ui-accent);
+  --ui-on-ok: var(--ui-on-accent);
+  --ui-bad: var(--ui-accent);
+  --ui-on-bad: var(--ui-on-accent);
+}
+
+/* ---------- Shape ----------
+   Controls are pills by default. Put data-shape="rounded" on a control, or on any
+   parent, for rounded corners instead. */
+[data-shape="rounded"] { --ui-r: 12px; }
+[data-shape="pill"] { --ui-r: 999px; }
+
+/* ---------- Screen-reader only ----------
+   For text that should be read out but not seen. */
+.ui-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Shadow ----------
+   Shapes drawn on the graphics chip (buttons, markers, thumbs, fields) carry the shadow here. Characters do not. */
+.ui-liquid { filter: var(--ui-shadow-f); }
+[data-ascii] .ui-liquid, [class*="__chars"] .ui-liquid { filter: none; }

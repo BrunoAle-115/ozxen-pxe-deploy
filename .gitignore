@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+data/
+boot_files/
+frontend/node_modules/
+frontend/dist/
+frontend/.astro/
+*.db
+*.log
